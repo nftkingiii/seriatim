@@ -2,9 +2,9 @@
 name = "seriatim"
 version = "0.1.0"
 description = "News intel you can check: a dated knowledge graph on HydraDB + SelfGraph, benchmarked against vector RAG on MultiHop-RAG."
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.14"
 dependencies = [
-  "selfgraph[llm,tokenizer]>=0.5",
+  "selfgraph[llm,tokenizer] @ git+https://github.com/hydra-db/selfgraph@ab2c77bb3744c2db81813c357bb742f8fa9738db",
   "fastembed>=0.4",
   "numpy>=1.26",
   "httpx>=0.27",
@@ -17,3 +17,6 @@ seriatim = "seriatim.cli:main"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
