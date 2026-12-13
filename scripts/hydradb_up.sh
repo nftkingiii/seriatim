@@ -4,9 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .hydradb/store
 if [ ! -f .hydradb/auth-token ]; then
-  head -c 24 /dev/urandom | base64 | tr -d '/+=' | head -c 32 > .hydradb/auth-token
+  head -c 64 /dev/urandom | base64 | tr -d "/+=\n" | head -c 40 > .hydradb/auth-token
 fi
-chmod 600 .hydradb/auth-token
+chmod 644 .hydradb/auth-token  # loopback-only dev node; the SDK reads it too
 sudo chown -R 10001:10001 .hydradb/store .hydradb/auth-token
 sudo docker rm -f seriatim-hydradb >/dev/null 2>&1 || true
 sudo docker run -d --name seriatim-hydradb --restart unless-stopped \
