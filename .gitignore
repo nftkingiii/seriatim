@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+data/raw/
+data/cache/
+.hydradb/
+results/runs/
+PROJECT_STATE.md
+HACK_EVENT_GATE.json
+SOURCES.md
+notes/
