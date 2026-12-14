@@ -8,10 +8,30 @@ from __future__ import annotations
 import argparse
 import asyncio
 import time
+from pathlib import Path
 
 from seriatim import budget
 from seriatim.data import corpus
 from seriatim.graph import open_graph
+
+DONE = Path("data/cache/ingested.txt")
+
+
+def done_urls() -> set[str]:
+    return set(DONE.read_text().split("\n")) if DONE.exists() else set()
+
+
+def article_facts(a: dict) -> dict:
+    """Outlet, author and date as facts: deterministic, no LLM."""
+    title = a["title"][:180]
+    ents = [{"type": "Article", "name": title, "properties": {"url": a["url"], "category": a["category"], "published_at": a["published_at"]}},
+            {"type": "Outlet", "name": a["source"]}]
+    rels = [{"from_entity": {"type": "Outlet", "name": a["source"]}, "type": "PUBLISHED", "to_entity": {"type": "Article", "name": title}}]
+    author = (a.get("author") or "").strip()
+    if author and author.lower() not in {"unknown", "none"}:
+        ents.append({"type": "Person", "name": author})
+        rels.append({"from_entity": {"type": "Person", "name": author}, "type": "WROTE", "to_entity": {"type": "Article", "name": title}})
+    return {"entities": ents, "relations": rels}
 
 
 def article_text(a: dict) -> str:
@@ -23,17 +43,24 @@ async def main(namespace: str, limit: int | None, offset: int) -> None:
     articles = corpus()[offset:]
     if limit:
         articles = articles[:limit]
+    already = done_urls() if namespace == "news" else set()
+    articles = [a for a in articles if a["url"] not in already]
+    print(f"to ingest: {len(articles)} (skipping {len(already)} done)")
     async with open_graph(namespace) as graph:
         for i, a in enumerate(articles, 1):
             t0 = time.time()
             try:
                 result = await graph.insert.text(article_text(a), source_id=a["url"], event_time=a["published_at"])
+                await graph.insert.facts(article_facts(a), event_time=a["published_at"])
             except budget.BudgetExceeded as exc:
                 print("STOP:", exc)
                 break
             counts = {k: len(v) for k, v in result.model_dump().items() if isinstance(v, list)}
             for w in result.warnings:
                 print("   warn:", w.code, "|", str(w.message)[:140])
+            if namespace == "news":
+                with DONE.open("a") as f:
+                    f.write(a["url"] + "\n")
             print(f"[{i}/{len(articles)}] {a['source']} | {a['title'][:60]} | {time.time()-t0:.1f}s | {counts}")
     print(budget.summary(tag=f"ingest:{namespace}"))
 
