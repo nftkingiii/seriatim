@@ -20,6 +20,7 @@ from seriatim.schema import INSTRUCTIONS
 
 DONE = Path("data/cache/ingested.txt")
 MENTIONS = Path("data/cache/mentions.jsonl")
+BUG_LOG = Path("data/cache/supersede_bug.jsonl")
 
 
 def done_urls() -> set[str]:
@@ -55,7 +56,15 @@ async def main(namespace: str, limit: int | None, offset: int) -> None:
         for i, a in enumerate(articles, 1):
             t0 = time.time()
             try:
-                result = await graph.insert.text(article_text(a), source_id=a["url"], event_time=a["published_at"], instructions=INSTRUCTIONS)
+                try:
+                    result = await graph.insert.text(article_text(a), source_id=a["url"], event_time=a["published_at"], instructions=INSTRUCTIONS)
+                except TypeError as exc:
+                    # SelfGraph bug: superseding a max_count relation compares a datetime with an int and the
+                    # write rolls back. Log it for the upstream report, then write this article without supersede.
+                    with BUG_LOG.open("a") as f:
+                        f.write(json.dumps({"url": a["url"], "error": repr(exc)}) + "\n")
+                    result = await graph.insert.text(article_text(a), source_id=a["url"], event_time=a["published_at"],
+                                                     instructions=INSTRUCTIONS, contradiction="warn")
                 await graph.insert.facts(article_facts(a), event_time=a["published_at"])
             except budget.BudgetExceeded as exc:
                 print("STOP:", exc)
