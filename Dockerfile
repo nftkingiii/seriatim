@@ -18,4 +18,5 @@ ARG SNAPSHOT_URL
 RUN curl -fsSL "$SNAPSHOT_URL" | tar xz -C /app && chown -R 10001:10001 /app
 RUN python -c "from seriatim.embed import model; model()"
 USER 10001
-CMD ["bash", "deploy/serve.sh"]
+ENTRYPOINT ["bash", "deploy/serve.sh"]
+CMD []
