@@ -10,12 +10,14 @@ COPY seriatim seriatim
 RUN uv sync --no-dev --python 3.12
 COPY web web
 COPY benchmark benchmark
-COPY results results
 COPY deploy/serve.sh deploy/serve.sh
 # Graph store snapshot, corpus, window vectors, article index, split and results: built by `make eval`,
 # packed by deploy/pack.sh and published as a release asset, so the image never needs an API key to build.
 ARG SNAPSHOT_URL
-RUN curl -fsSL "$SNAPSHOT_URL" | tar xz -C /app && chown -R 10001:10001 /app
+RUN curl -fsSL "$SNAPSHOT_URL" | tar xz -C /app
+# results/ from the repo wins over any copy inside the snapshot
+COPY results results
+RUN chown -R 10001:10001 /app
 RUN python -c "from seriatim.embed import model; model()"
 USER 10001
 ENTRYPOINT ["bash", "deploy/serve.sh"]
