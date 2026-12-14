@@ -3,64 +3,81 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Seriatim</title>
+<title>Seriatim: ask 609 news reports, with sources</title>
+<meta name="description" content="Ask questions across 609 news articles from late 2023. Answers come from a knowledge graph built with SelfGraph on HydraDB, and every claim cites its article.">
+<meta name="theme-color" content="#0f1b26">
+<meta property="og:title" content="Seriatim">
+<meta property="og:description" content="Ask 609 news reports from late 2023. Every answer cites its articles, and you can rewind the graph to any date.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1b26'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h10' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/app.css">
 </head>
 <body>
 <nav class="rail" aria-label="Sections">
-  <div class="mark" aria-hidden="true"><span></span><span></span><span></span></div>
-  <button data-tab="ask" class="on"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 20 20"/></svg><b>Ask</b></button>
-  <button data-tab="connect"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.3 11 16.8 7M7.3 13l9.5 4"/></svg><b>Connect</b></button>
-  <button data-tab="timeline"><svg viewBox="0 0 24 24"><path d="M4 12h16"/><circle cx="7" cy="12" r="2"/><circle cx="13" cy="12" r="2"/><circle cx="18" cy="12" r="2"/></svg><b>Timeline</b></button>
-  <button data-tab="sources"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><b>Sources</b></button>
-  <button data-tab="bench"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg><b>Benchmark</b></button>
+  <div class="wordmark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg><b>Seriatim</b></div>
+  <button data-tab="ask" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 20 20"/></svg><b>Ask</b></button>
+  <button data-tab="connect"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.3 11 16.8 7M7.3 13l9.5 4"/></svg><b>Connect</b></button>
+  <button data-tab="timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/><circle cx="7" cy="12" r="2"/><circle cx="13" cy="12" r="2"/><circle cx="18" cy="12" r="2"/></svg><b>Timeline</b></button>
+  <button data-tab="sources"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><b>Sources</b></button>
+  <button data-tab="bench"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-6"/></svg><b>Benchmark</b></button>
 </nav>
 
 <main>
   <section id="ask" class="pane on">
-    <h1>Seriatim</h1>
-    <p class="lede">Ask across 609 news articles from late 2023. Answers come from a knowledge graph built with SelfGraph on HydraDB, with every claim tied to its article.</p>
-    <form id="askForm" class="bar">
-      <input id="q" autocomplete="off" placeholder="Did TechCrunch and The Verge report the same thing about OpenAI's board?" maxlength="400">
-      <button>Ask</button>
+    <h1>Ask 609 news reports, and see where every answer came from</h1>
+    <p class="lede">Tech, business, sport and science coverage from September to December 2023. SelfGraph turned each article into people, companies and dated events in HydraDB, so an answer can draw on several reports and cite each one.</p>
+    <form id="askForm" novalidate>
+      <label class="field" for="q">Your question</label>
+      <div class="bar">
+        <input id="q" name="q" autocomplete="off" maxlength="400" placeholder="Who was removed as OpenAI's CEO and brought back within a week?">
+        <button class="primary" type="submit">Ask</button>
+      </div>
     </form>
-    <div class="tries" id="tries"></div>
-    <div id="askOut"></div>
+    <div class="tries" id="tries" aria-label="Example questions"></div>
+    <div id="askOut" aria-live="polite"></div>
   </section>
 
   <section id="connect" class="pane">
-    <h1>Connect</h1>
-    <p class="lede">Pick two people, companies or events. The graph finds the shortest chain of reported relations between them.</p>
+    <h1>How are two names connected in the news?</h1>
+    <p class="lede">Pick two people, companies or events. The graph returns the shortest chain of reported relations between them, and the articles that name both.</p>
     <div class="pair">
-      <div class="pick" data-slot="a"><input placeholder="From, e.g. Sam Altman"><ul></ul></div>
-      <div class="pick" data-slot="b"><input placeholder="To, e.g. Microsoft"><ul></ul></div>
+      <div class="pick" data-slot="a"><label class="field" for="pa">From</label><input id="pa" autocomplete="off" placeholder="Sam Altman"><ul role="listbox"></ul></div>
+      <div class="pick" data-slot="b"><label class="field" for="pb">To</label><input id="pb" autocomplete="off" placeholder="Microsoft"><ul role="listbox"></ul></div>
     </div>
-    <div id="connectOut"></div>
+    <div id="connectOut" aria-live="polite"></div>
   </section>
 
   <section id="timeline" class="pane">
-    <h1>Timeline</h1>
-    <p class="lede">See what the archive knew about one entity, and move the date to see the graph as it stood then.</p>
-    <div class="pick wide" data-slot="t"><input placeholder="Entity, e.g. Binance"><ul></ul></div>
-    <div id="timelineOut"></div>
+    <h1>What the archive knew, and when</h1>
+    <p class="lede">Choose one entity. Drag the date back and the graph shows only what had been reported by then. A struck-through line is a relation a later report replaced.</p>
+    <div class="pick wide" data-slot="t"><label class="field" for="pt">Entity</label><input id="pt" autocomplete="off" placeholder="Binance"><ul role="listbox"></ul></div>
+    <div id="timelineOut" aria-live="polite"></div>
   </section>
 
   <section id="sources" class="pane">
-    <h1>Sources</h1>
-    <p class="lede">Every article in the graph, with what SelfGraph extracted from it.</p>
-    <input id="srcQ" class="filter" placeholder="Filter by title or outlet">
+    <h1>All 609 articles, and what was read from each</h1>
+    <p class="lede">Open any article to see the people, companies and relations SelfGraph extracted from it, next to the text itself.</p>
+    <label class="field" for="srcQ">Filter by title or outlet</label>
+    <input id="srcQ" class="filter" autocomplete="off" placeholder="TechCrunch">
     <div id="srcOut"></div>
   </section>
 
   <section id="bench" class="pane">
-    <h1>Benchmark</h1>
-    <p class="lede">MultiHop-RAG, same article text, same model, same prompt and the same 2,048-token context for both arms.</p>
+    <h1>Graph against vector search, on questions we never tuned on</h1>
+    <p class="lede">MultiHop-RAG, 2,354 held-out questions, run once. Both sides read the same article text with the same model, the same prompt and the same 2,048-token budget. Only how the text is chosen differs.</p>
     <div id="benchOut"></div>
   </section>
+
+  <section id="notfound" class="pane">
+    <h1>There is no page here</h1>
+    <p class="lede">The address may be mistyped. <a href="/">Ask a question instead</a>, or pick a section from the menu.</p>
+  </section>
+
+  <footer>Built on <a href="https://github.com/hydra-db/selfgraph">SelfGraph</a> and <a href="https://github.com/hydra-db/hydradb">HydraDB</a>. Articles from <a href="https://github.com/yixuantt/MultiHop-RAG">MultiHop-RAG</a>, each linked to its original. Code and every number: <a href="https://github.com/nftkingiii/seriatim">github.com/nftkingiii/seriatim</a>.</footer>
 </main>
-<aside id="drawer" class="drawer" hidden></aside>
+<aside id="drawer" class="drawer" hidden aria-label="Article"></aside>
 <script>
 window.SERIATIM_EXAMPLES = [
   "Who was removed as OpenAI's CEO and then brought back within a week?",
