@@ -34,11 +34,22 @@ They differ only in how windows are chosen:
 
 Neither arm reads a question's type or gold evidence at answer time; types are used only to break down the results.
 
+**Tuning record (202-question tuning slice, both runs kept in `results/`).**
+
+| Run | Accuracy (official) | Gold evidence retrieved | All evidence retrieved |
+| --- | --- | --- | --- |
+| Vector RAG | 54.5% | 64.5% | 30.2% |
+| Graph v1: round-robin windows from the top six graph articles, 12 fact lines | 53.5% | 75.0% | 48.4% |
+| Graph v2: best window per article, then by similarity, 4 fact lines | 51.5% | 75.0% | 48.4% |
+
+v2 found the same articles and answered worse, so v1 was frozen at `prereg`. That was the last change before the held-out run.
+
 **Metrics.**
 - Accuracy uses MultiHop-RAG's published scorer (`qa_evaluate.py`): an answer counts if it shares a word with the gold answer.
 - Strict exact match is reported next to it, because the official metric is lenient.
 - Cost per question is the answer call, metered from the API's token counts.
 - Latency is retrieval plus answer, wall clock, p50 and p95.
+- Gold-evidence recall is the share of a question's gold evidence articles that reached the context. It is computed after answering, from the dataset's evidence lists, and measures retrieval on its own.
 
 **Results (held-out, 2,354 questions).** Pending: filled in from `results/summary.json` after the single held-out run.
 

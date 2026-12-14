@@ -1,0 +1,7 @@
+results/runs/
+.hydradb/
+data/cache/
+data/models/
+.venv/
+notes/
+.env
