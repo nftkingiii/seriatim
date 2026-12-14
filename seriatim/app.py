@@ -136,11 +136,32 @@ async def api_ask(request: Request) -> dict:
     }
 
 
+def _local_names() -> list[tuple[str, str, int]]:
+    """(id, lowercase name, article count) for every entity the article index holds; built once."""
+    if "names" not in STATE:
+        counts: dict[str, int] = defaultdict(int)
+        for row in article_index().values():
+            for e in row["entities"]:
+                counts[e] += 1
+        STATE["names"] = sorted(((e, short(e).lower(), n) for e, n in counts.items()
+                                 if e.split(":", 1)[0] not in ("article", "outlet")), key=lambda x: -x[2])
+    return STATE["names"]
+
+
 @app.get("/api/entities")
 async def api_entities(q: str, limit: int = 8) -> list[dict]:
-    matches = await g().entities.find(q.strip()[:80], fuzzy=True, limit=min(limit, 20))
-    return [{**ent(m.entity), "score": round(m.score, 3), "matched": m.matched} for m in matches
-            if m.entity.type != "Article"]
+    ql = q.strip().lower()[:80]
+    limit = min(limit, 20)
+    # instant: names SelfGraph extracted, prefix matches first, most-reported first
+    hits = [x for x in _local_names() if x[1].startswith(ql)] + [x for x in _local_names() if f" {ql}" in f" {x[1]}" and not x[1].startswith(ql)]
+    out = [{"id": e, "name": name.title(), "type": e.split(":", 1)[0].title(), "aliases": [], "sources": n, "matched": "name"}
+           for e, name, n in hits[:limit]]
+    if len(out) < 3:  # fall back to SelfGraph's fuzzy, alias-aware lookup
+        seen = {o["id"] for o in out}
+        for m in await g().entities.find(q.strip()[:80], fuzzy=True, limit=limit):
+            if m.entity.type != "Article" and m.entity.id not in seen:
+                out.append({**ent(m.entity), "score": round(m.score, 3), "matched": m.matched})
+    return out[:limit]
 
 
 @app.get("/api/connect")
