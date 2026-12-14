@@ -191,9 +191,9 @@ async function loadSources() {
     const r = await api(`/api/sources?q=${encodeURIComponent(q)}`);
     if (!r.rows.length) { $("#srcOut").innerHTML = `<p class="empty">No article title or outlet contains “${esc(q)}”.</p>`; return; }
     $("#srcOut").innerHTML = `<p class="note">${r.indexed} of ${r.total} articles are in the graph. Showing the ${r.rows.length} newest${q ? ` that match “${esc(q)}”` : ""}.</p>
-      <table><thead><tr><th>Date</th><th>Article</th><th>Outlet</th><th class="num">Entities</th><th class="num">Relations</th></tr></thead><tbody>
+      <div class="tablewrap"><table><thead><tr><th>Date</th><th>Article</th><th>Outlet</th><th class="num">Entities</th><th class="num">Relations</th></tr></thead><tbody>
       ${r.rows.map((x) => `<tr class="row"><td>${esc(day(x.date))}</td><td><a href="#" data-url="${esc(x.url)}">${esc(x.title)}</a></td><td>${esc(outlet(x.source))}</td><td class="num">${x.entities}</td><td class="num">${x.relations}</td></tr>`).join("")}
-      </tbody></table>`;
+      </tbody></table></div>`;
   } catch (err) {
     $("#srcOut").innerHTML = `<p class="err">${esc(err.message)}</p>`;
   }
@@ -242,16 +242,16 @@ async function loadBench() {
   ];
   const typeName = { comparison_query: "Comparing two reports", temporal_query: "Which was reported first", inference_query: "Linking facts across articles", null_query: "No answer in the archive" };
   $("#benchOut").innerHTML = `<p class="note">${r.n.toLocaleString()} questions on the ${esc(r.split)} split, answered by ${esc(r.model)}, at commit <a href="https://github.com/nftkingiii/seriatim/commit/${esc(r.commit)}">${esc((r.commit || "").slice(0, 7))}</a>.</p>
-    <table><thead><tr><th></th><th class="num">Seriatim graph</th><th class="num">Vector search</th></tr></thead><tbody>
+    <div class="tablewrap"><table><thead><tr><th></th><th class="num">Seriatim graph</th><th class="num">Vector search</th></tr></thead><tbody>
     ${rows.map(([label, k, f, higher]) => {
       if (g[k] == null || v[k] == null) return "";
       const better = g[k] === v[k] ? null : (higher ? g[k] > v[k] : g[k] < v[k]) ? "g" : "v";
       return `<tr><td>${label}</td><td class="num ${better === "g" ? "win" : ""}">${f(g[k])}</td><td class="num ${better === "v" ? "win" : ""}">${f(v[k])}</td></tr>`;
     }).join("")}
-    </tbody></table>
-    ${r.by_type ? `<h2>By kind of question, official metric</h2><table><thead><tr><th></th><th class="num">Questions</th><th class="num">Graph</th><th class="num">Vector</th></tr></thead><tbody>
+    </tbody></table></div>
+    ${r.by_type ? `<h2>By kind of question, official metric</h2><div class="tablewrap"><table><thead><tr><th></th><th class="num">Questions</th><th class="num">Graph</th><th class="num">Vector</th></tr></thead><tbody>
       ${Object.entries(r.by_type).map(([t, x]) => `<tr><td>${esc(typeName[t] || t)}</td><td class="num">${x.n}</td><td class="num ${x.graph > x.vector ? "win" : ""}">${pct(x.graph)}</td><td class="num ${x.vector > x.graph ? "win" : ""}">${pct(x.vector)}</td></tr>`).join("")}
-      </tbody></table>` : ""}
+      </tbody></table></div>` : ""}
     <p class="note" style="margin-top:24px">The kind of each question is used only to break down these results, never to retrieve or answer. The graph is slower because every question runs a SelfGraph search over HydraDB first. Method, tuning record and the raw output of every run are in the <a href="https://github.com/nftkingiii/seriatim#benchmark">README</a>.</p>`;
 }
 

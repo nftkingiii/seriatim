@@ -154,6 +154,7 @@ input.chosen { border-color: var(--text); }
 .tl .d { font: 500 14px var(--cond); color: var(--text-muted); margin-right: var(--s2); font-variant-numeric: tabular-nums; }
 .ended { color: var(--text-muted); text-decoration: line-through; }
 
+.tablewrap { overflow-x: auto; max-width: 100%; }
 table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: var(--s3); border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font: 600 14px var(--cond); color: var(--text-muted); }
@@ -189,6 +190,7 @@ footer { margin-top: var(--s9); font-size: 15px; color: var(--text-muted); max-w
   .pair { grid-template-columns: 1fr; }
   .bar { flex-direction: column; }
   table { font-size: 14px; }
+  th, td { padding: var(--s2); }
 }
 
 @media (prefers-reduced-motion: reduce) {
