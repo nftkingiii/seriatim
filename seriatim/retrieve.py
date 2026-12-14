@@ -25,7 +25,6 @@ from seriatim.data import corpus
 from seriatim.embed import similarities
 
 BUDGET_TOKENS = 2048
-FACT_LINES = 4
 ENC = tiktoken.get_encoding("cl100k_base")
 INDEX = Path("data/cache/article_index.json")
 
@@ -174,10 +173,10 @@ async def graph_context(graph, q: str) -> dict:
         return {**ctx, "fallback": True, **why}
     sims = similarities(q)
     per = {u: sorted(windows_by_url()[u], key=lambda i: -sims[i]) for u in urls}
-    # every graph-chosen article gets its best window first; the rest of the budget goes to the
-    # most question-similar windows among those articles
-    order = [per[u][0] for u in urls if per[u]]
-    order += sorted((i for u in urls for i in per[u][1:]), key=lambda i: -sims[i])
-    lead = graph_facts(urls, why["seeds"], limit=FACT_LINES)
+    order, depth = [], 0
+    while any(len(v) > depth for v in per.values()) and depth < 8:
+        order += [per[u][depth] for u in urls if len(per[u]) > depth]
+        depth += 1
+    lead = graph_facts(urls, why["seeds"])
     text, used = fill(order, BUDGET_TOKENS, lead=lead)
     return {"context": text, "windows": used, "articles": urls, "fallback": False, **why}
