@@ -117,6 +117,8 @@ async def api_ask(request: Request) -> dict:
     q = (body.get("q") or "").strip()[:400]
     if len(q) < 8:
         raise HTTPException(400, "Ask a full question.")
+    if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
+        raise HTTPException(503, "Asking is switched off on this server because no model key is set. Connect, Timeline, Sources and Benchmark still work.")
     rate_limit(request)
     if budget.summary("app")["usd"] >= ASK_CAP_USD:
         raise HTTPException(503, "The demo's model budget is used up. Retrieval-only tabs still work.")
@@ -244,7 +246,8 @@ async def api_benchmark() -> JSONResponse:
 
 @app.get("/api/health")
 async def health() -> dict:
-    return {"ok": True, "namespace": NAMESPACE, "articles_indexed": len(article_index())}
+    return {"ok": True, "namespace": NAMESPACE, "articles_indexed": len(article_index()),
+            "ask_enabled": bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))}
 
 
 app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
