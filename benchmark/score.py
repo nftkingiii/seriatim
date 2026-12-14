@@ -46,6 +46,14 @@ def score(path: Path) -> dict:
             by[key]["strict"] += strict(r["model_answer"], q["answer"])
     acc = {k: {"n": v["n"], "official": round(v["official"] / v["n"], 4), "strict": round(v["strict"] / v["n"], 4)} for k, v in by.items()}
     lat = [r["retrieval_seconds"] + r["llm_seconds"] for r in rows]
+    # retrieval quality: share of the gold evidence articles that reached the context (questions with evidence only)
+    recall, full = [], []
+    for r in rows:
+        ev = {e["url"] for e in qs[r["id"]]["evidence_list"]}
+        if ev:
+            got = len(ev & set(r["articles"])) / len(ev)
+            recall.append(got)
+            full.append(got == 1)
     return {
         "file": path.name,
         "accuracy": acc,
@@ -53,6 +61,8 @@ def score(path: Path) -> dict:
         "latency_seconds_p50": round(st.median(lat), 3),
         "latency_seconds_p95": round(sorted(lat)[int(0.95 * (len(lat) - 1))], 3),
         "retrieval_seconds_p50": round(st.median(r["retrieval_seconds"] for r in rows), 3),
+        "evidence_recall": round(st.mean(recall), 4),
+        "evidence_complete": round(st.mean(full), 4),
         "graph_fallback_rate": round(sum(r.get("fallback", False) for r in rows) / len(rows), 4),
     }
 
@@ -66,7 +76,8 @@ def summary(split: str) -> dict:
     g, v = (score(Path(f"results/runs/{arm}-{split}.jsonl")) for arm in ("graph", "vector"))
     arm = lambda s: {"accuracy": s["accuracy"]["all"]["official"], "exact": s["accuracy"]["all"]["strict"],
                      "usd_per_q": s["usd_per_question"], "latency_p50": s["latency_seconds_p50"],
-                     "latency_p95": s["latency_seconds_p95"], "retrieval_p50": s["retrieval_seconds_p50"]}
+                     "latency_p95": s["latency_seconds_p95"], "retrieval_p50": s["retrieval_seconds_p50"],
+                     "evidence_recall": s["evidence_recall"], "evidence_complete": s["evidence_complete"]}
     try:
         commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     except OSError:
