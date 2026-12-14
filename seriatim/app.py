@@ -6,6 +6,7 @@ Run: uv run uvicorn seriatim.app:app --host 0.0.0.0 --port 8000
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
@@ -95,6 +96,21 @@ Sources:
 {sources}"""
 
 
+CHECK_SECONDS = float(os.environ.get("SERIATIM_CHECK_SECONDS", "8"))
+
+
+async def answerable(q: str):
+    """SelfGraph's pre-answer coverage check. It scans relations, which can outrun a small host;
+    after a timeout it is skipped for ten minutes so it doesn't hold the graph for every visitor."""
+    if time.time() < STATE.get("check_off_until", 0):
+        return None
+    try:
+        return await asyncio.wait_for(g().check_answerable(q), CHECK_SECONDS)
+    except Exception:
+        STATE["check_off_until"] = time.time() + 600
+        return None
+
+
 @app.post("/api/ask")
 async def api_ask(request: Request) -> dict:
     body = await request.json()
@@ -105,8 +121,11 @@ async def api_ask(request: Request) -> dict:
     if budget.summary("app")["usd"] >= ASK_CAP_USD:
         raise HTTPException(503, "The demo's model budget is used up. Retrieval-only tabs still work.")
     t0 = time.time()
-    report = await g().check_answerable(q)
-    ctx = await graph_context(g(), q)
+    report = await answerable(q)
+    try:
+        ctx = await graph_context(g(), q)
+    except Exception as exc:  # HydraDB query timeout under load: say so instead of a bare 500
+        raise HTTPException(503, "The graph is busy and the search timed out. Try again in a minute.") from exc
     retrieval_s = time.time() - t0
     numbered, cites = [], []
     for wid in ctx["windows"]:
@@ -126,8 +145,9 @@ async def api_ask(request: Request) -> dict:
         "explanation": text[: m.start()].strip() if m else text,
         "citations": cites,
         "facts": [line[5:].strip() for line in facts.splitlines()],
-        "answerable": {"verdict": report.verdict, "missing": report.missing, "connected": report.connected,
-                       "terms": [{"term": t.term, "status": t.status} for t in report.terms]},
+        "answerable": ({"verdict": report.verdict, "missing": report.missing, "connected": report.connected,
+                        "terms": [{"term": t.term, "status": t.status} for t in report.terms]}
+                       if report else {"verdict": "unchecked", "missing": [], "connected": None, "terms": []}),
         "seeds": [{"id": s, "name": short(s)} for s in ctx.get("seeds", [])],
         "constraints": ctx.get("constraints", {}),
         "fallback": ctx.get("fallback", False),

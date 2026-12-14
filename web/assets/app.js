@@ -50,7 +50,7 @@ $("#askForm").addEventListener("submit", async (e) => {
       <article class="card">
         <p class="answer"><mark>${esc(r.answer || "No short answer")}</mark></p>
         <p class="explain">${explain}</p>
-        <p class="meta">Before the model answered, SelfGraph checked that the graph <strong>${esc(verdict)}</strong>.
+        <p class="meta">${r.answerable.verdict === "unchecked" ? "SelfGraph's coverage check took too long on this server, so it was skipped for this answer." : `Before the model answered, SelfGraph checked that the graph <strong>${esc(verdict)}</strong>.`}
           ${r.fallback ? "No entity matched, so the text was chosen by similarity alone." : ""}
           Graph search took ${r.timing.retrieval_s} s and the answer ${r.timing.llm_s} s, at a cost of $${r.usd.toFixed(5)}.</p>
       </article>
