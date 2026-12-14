@@ -156,7 +156,7 @@ async def api_entities(q: str, limit: int = 8) -> list[dict]:
     hits = [x for x in _local_names() if x[1].startswith(ql)] + [x for x in _local_names() if f" {ql}" in f" {x[1]}" and not x[1].startswith(ql)]
     out = [{"id": e, "name": name.title(), "type": e.split(":", 1)[0].title(), "aliases": [], "sources": n, "matched": "name"}
            for e, name, n in hits[:limit]]
-    if len(out) < 3:  # fall back to SelfGraph's fuzzy, alias-aware lookup
+    if not out:  # nothing extracted under that spelling: fall back to SelfGraph's fuzzy, alias-aware lookup
         seen = {o["id"] for o in out}
         for m in await g().entities.find(q.strip()[:80], fuzzy=True, limit=limit):
             if m.entity.type != "Article" and m.entity.id not in seen:
