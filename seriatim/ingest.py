@@ -10,6 +10,8 @@ import asyncio
 import time
 from pathlib import Path
 
+from selfgraph.ids import entity_id
+
 from seriatim import budget
 from seriatim.data import corpus
 from seriatim.graph import open_graph
@@ -26,11 +28,11 @@ def article_facts(a: dict) -> dict:
     title = a["title"][:180]
     ents = [{"type": "Article", "name": title, "properties": {"url": a["url"], "category": a["category"], "published_at": a["published_at"]}},
             {"type": "Outlet", "name": a["source"]}]
-    rels = [{"from_entity": {"type": "Outlet", "name": a["source"]}, "type": "PUBLISHED", "to_entity": {"type": "Article", "name": title}}]
+    rels = [{"from_entity": entity_id("Outlet", a["source"]), "type": "PUBLISHED", "to_entity": entity_id("Article", title)}]
     author = (a.get("author") or "").strip()
     if author and author.lower() not in {"unknown", "none"}:
         ents.append({"type": "Person", "name": author})
-        rels.append({"from_entity": {"type": "Person", "name": author}, "type": "WROTE", "to_entity": {"type": "Article", "name": title}})
+        rels.append({"from_entity": entity_id("Person", author), "type": "WROTE", "to_entity": entity_id("Article", title)})
     return {"entities": ents, "relations": rels}
 
 
