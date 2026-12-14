@@ -1,0 +1,59 @@
+{
+ "split": "heldout",
+ "n": 2354,
+ "model": "claude-haiku-5-5",
+ "commit": "bcdd1a17b876da7bd3a21e27af154fa9466bc6f5",
+ "arms": {
+  "graph": {
+   "accuracy": 0.5425,
+   "exact": 0.5336,
+   "usd_per_q": 0.000337,
+   "latency_p50": 2.492,
+   "latency_p95": 3.379,
+   "retrieval_p50": 2.072,
+   "evidence_recall": 0.7762,
+   "evidence_complete": 0.5157,
+   "fallback_rate": 0.0
+  },
+  "vector": {
+   "accuracy": 0.5263,
+   "exact": 0.5136,
+   "usd_per_q": 0.000338,
+   "latency_p50": 0.54,
+   "latency_p95": 0.732,
+   "retrieval_p50": 0.144,
+   "evidence_recall": 0.6318,
+   "evidence_complete": 0.3087
+  }
+ },
+ "by_type": {
+  "comparison_query": {
+   "n": 787,
+   "graph": 0.2058,
+   "vector": 0.1893,
+   "graph_strict": 0.1995,
+   "vector_strict": 0.1753
+  },
+  "inference_query": {
+   "n": 743,
+   "graph": 0.9314,
+   "vector": 0.9327,
+   "graph_strict": 0.9098,
+   "vector_strict": 0.9098
+  },
+  "null_query": {
+   "n": 281,
+   "graph": 0.9466,
+   "vector": 0.9609,
+   "graph_strict": 0.9466,
+   "vector_strict": 0.9609
+  },
+  "temporal_query": {
+   "n": 543,
+   "graph": 0.2891,
+   "vector": 0.2339,
+   "graph_strict": 0.2891,
+   "vector_strict": 0.2302
+  }
+ }
+}

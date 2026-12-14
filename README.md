@@ -51,16 +51,24 @@ v2 found the same articles and answered worse, so v1 was frozen at `prereg`. Tha
 - Latency is retrieval plus answer, wall clock, p50 and p95.
 - Gold-evidence recall is the share of a question's gold evidence articles that reached the context. It is computed after answering, from the dataset's evidence lists, and measures retrieval on its own.
 
-**Results (held-out, 2,354 questions).** Pending: filled in from `results/summary.json` after the single held-out run.
+**Results (held-out, 2,354 questions, run once at `prereg`).**
 
-| | Seriatim | Vector RAG |
+| | Seriatim (graph) | Vector RAG |
 | --- | --- | --- |
-| Accuracy (official) | | |
-| Exact match (strict) | | |
-| Cost per question | | |
-| Latency p50 / p95 | | |
+| Accuracy, official metric | **54.3%** | 52.6% |
+| Exact match, strict | **53.4%** | 51.4% |
+| Gold evidence articles retrieved | **77.6%** | 63.2% |
+| Questions with all evidence retrieved | **51.6%** | 30.9% |
+| Cost per question (answer call) | $0.000337 | $0.000338 |
+| Latency p50 / p95 | 2.49 s / 3.38 s | 0.54 s / 0.73 s |
 
-One-time graph build: extraction cost is filled in after the ingest completes, measured by the spend meter, with 2,048-token chunks and the preference and decision passes turned off.
+By question type, official metric (graph vs vector): comparison 20.6% vs 18.9%, temporal 28.9% vs 23.4%, inference 93.1% vs 93.3%, null 94.7% vs 96.1%.
+
+Paired McNemar test on the same questions: on the official metric the graph arm alone answered 199 questions right and the vector arm alone 161 (p = 0.051). On strict exact match the split is 211 to 164 (p = 0.018).
+
+**Reading it plainly.** The graph's clear win is retrieval: it gets every gold evidence article into the context for 52% of questions, against 31% for vector search. Accuracy improves less, because Claude Haiku 5.5 answers "Insufficient Information" to most yes/no comparison and temporal questions in both arms, even with the evidence present. The graph arm is about 2 seconds slower, almost all of it in SelfGraph search over HydraDB. The model is the same in both arms, so cost per question matches.
+
+One-time graph build: extracting all 609 articles cost $1.41 in Haiku 5.5 calls, about $0.0023 per article, measured by the spend meter, with 2,048-token chunks and the preference and decision passes turned off.
 
 ## Reproduce
 
