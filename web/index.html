@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seriatim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<nav class="rail" aria-label="Sections">
+  <div class="mark" aria-hidden="true"><span></span><span></span><span></span></div>
+  <button data-tab="ask" class="on"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 20 20"/></svg><b>Ask</b></button>
+  <button data-tab="connect"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.3 11 16.8 7M7.3 13l9.5 4"/></svg><b>Connect</b></button>
+  <button data-tab="timeline"><svg viewBox="0 0 24 24"><path d="M4 12h16"/><circle cx="7" cy="12" r="2"/><circle cx="13" cy="12" r="2"/><circle cx="18" cy="12" r="2"/></svg><b>Timeline</b></button>
+  <button data-tab="sources"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><b>Sources</b></button>
+  <button data-tab="bench"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg><b>Benchmark</b></button>
+</nav>
+
+<main>
+  <section id="ask" class="pane on">
+    <h1>Seriatim</h1>
+    <p class="lede">Ask across 609 news articles from late 2023. Answers come from a knowledge graph built with SelfGraph on HydraDB, with every claim tied to its article.</p>
+    <form id="askForm" class="bar">
+      <input id="q" autocomplete="off" placeholder="Did TechCrunch and The Verge report the same thing about OpenAI's board?" maxlength="400">
+      <button>Ask</button>
+    </form>
+    <div class="tries" id="tries"></div>
+    <div id="askOut"></div>
+  </section>
+
+  <section id="connect" class="pane">
+    <h1>Connect</h1>
+    <p class="lede">Pick two people, companies or events. The graph finds the shortest chain of reported relations between them.</p>
+    <div class="pair">
+      <div class="pick" data-slot="a"><input placeholder="From, e.g. Sam Altman"><ul></ul></div>
+      <div class="pick" data-slot="b"><input placeholder="To, e.g. Microsoft"><ul></ul></div>
+    </div>
+    <div id="connectOut"></div>
+  </section>
+
+  <section id="timeline" class="pane">
+    <h1>Timeline</h1>
+    <p class="lede">See what the archive knew about one entity, and move the date to see the graph as it stood then.</p>
+    <div class="pick wide" data-slot="t"><input placeholder="Entity, e.g. Binance"><ul></ul></div>
+    <div id="timelineOut"></div>
+  </section>
+
+  <section id="sources" class="pane">
+    <h1>Sources</h1>
+    <p class="lede">Every article in the graph, with what SelfGraph extracted from it.</p>
+    <input id="srcQ" class="filter" placeholder="Filter by title or outlet">
+    <div id="srcOut"></div>
+  </section>
+
+  <section id="bench" class="pane">
+    <h1>Benchmark</h1>
+    <p class="lede">MultiHop-RAG, same article text, same model, same prompt and the same 2,048-token context for both arms.</p>
+    <div id="benchOut"></div>
+  </section>
+</main>
+<aside id="drawer" class="drawer" hidden></aside>
+<script src="/assets/app.js"></script>
+</body>
+</html>
