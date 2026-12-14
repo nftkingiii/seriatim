@@ -4,6 +4,8 @@ Seriatim answers questions across a news archive by reading a knowledge graph, n
 
 The archive is the 609 articles of [MultiHop-RAG](https://github.com/yixuantt/MultiHop-RAG) (COLM 2024): technology, business, sports, science and entertainment news from September to December 2023. MultiHop-RAG's questions need two to four articles each, compare outlets, or ask what was reported before what. Those are the questions where a list of similar paragraphs falls short.
 
+**Live:** https://seriatim.up.railway.app (one Railway container running HydraDB and the app, restored from the graph snapshot in the [release](https://github.com/nftkingiii/seriatim/releases/tag/graph-2026-12-14)).
+
 ## The product
 
 | Tab | What it does | SelfGraph features used |
@@ -83,13 +85,14 @@ make app       # the web app on :8000
 
 Every step is resumable and cached under `data/cache/`. `benchmark/` holds the runner and scorer; raw per-question outputs go to `results/runs/`, and the combined numbers to `results/summary.json`.
 
-A spend meter (`seriatim/budget.py`) wraps every model call, records tokens and dollars, and refuses calls past a cap (`SERIATIM_CAP_USD`).
+A spend meter (`seriatim/budget.py`) wraps every model call, records tokens and dollars, and refuses calls past a cap (`SERIATIM_CAP_USD`). The public site has its own cap (`SERIATIM_APP_CAP_USD`, $0.25, about 600 questions) and a per-visitor rate limit; past the cap, or with no model key set, Ask says it is off and the other tabs keep working.
 
 ## What broke, and what we did
 
 - **SelfGraph crashed while superseding a `max_count` relation.** The supersede tracker compares sort keys that end in a timestamp for history and in an integer for current relations. When two relations tie on effective time and write time, the sort compares a datetime with an int and raises `TypeError`, which rolls back the article's insert. Seriatim logs the article and retries it with `contradiction="warn"`. The same bug is tracked upstream as [hydra-db/selfgraph#1529](https://github.com/hydra-db/selfgraph/issues/1529).
 - **Chunk size is fixed at 512 tokens inside `insert.text`.** With four extraction passes per chunk, that projected $3.50 for the corpus. Seriatim patches the chunker to 2,048 tokens and turns off the passes it does not use, cutting cost by about 2.5x. Reported upstream as [hydra-db/selfgraph#1599](https://github.com/hydra-db/selfgraph/issues/1599).
 - **Listing the graph back out timed out.** An unfiltered `relations.list` page exceeded HydraDB's 30-second query limit on this graph, so the per-article index is built from SelfGraph's insert results, logged as each article goes in. The first 89 articles were ingested before that log existed; for them the index matches names of entities SelfGraph extracted elsewhere against the article text, and records no relations (`backfilled` in `article_index.json`).
+- **`check_answerable` outruns the hosted container.** It scans relations and preferences, and on Railway's shared CPU those scans hit HydraDB's 30-second limit, failing the whole answer. The app now gives the check 8 seconds; on a timeout it answers without it, says so on the page, and leaves the check off until the process restarts. On the benchmark VM the check runs normally. The benchmark never used it: both arms answer every question.
 - **The model put outlets and authors into the graph as ordinary entities, inconsistently.** Outlet, author and publication date now go in as deterministic `insert.facts`, and the LLM schema covers only what the text says.
 
 ## Layout
