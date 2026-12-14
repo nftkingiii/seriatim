@@ -32,6 +32,8 @@ async def main(namespace: str, limit: int | None, offset: int) -> None:
                 print("STOP:", exc)
                 break
             counts = {k: len(v) for k, v in result.model_dump().items() if isinstance(v, list)}
+            for w in result.warnings:
+                print("   warn:", w.code, "|", str(w.message)[:140])
             print(f"[{i}/{len(articles)}] {a['source']} | {a['title'][:60]} | {time.time()-t0:.1f}s | {counts}")
     print(budget.summary(tag=f"ingest:{namespace}"))
 
