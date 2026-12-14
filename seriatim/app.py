@@ -28,7 +28,7 @@ NAMESPACE = os.environ.get("SERIATIM_NAMESPACE", "news")
 WEB = Path(__file__).resolve().parent.parent / "web"
 RESULTS = Path("results/summary.json")
 ASK_LIMIT_PER_HOUR = int(os.environ.get("SERIATIM_ASKS_PER_HOUR", "30"))
-ASK_CAP_USD = float(os.environ.get("SERIATIM_APP_CAP_USD", "0.40"))
+ASK_CAP_USD = float(os.environ.get("SERIATIM_APP_CAP_USD", "0.25"))
 
 STATE: dict = {}
 HITS: dict[str, deque] = defaultdict(deque)
