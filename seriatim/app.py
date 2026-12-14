@@ -101,13 +101,13 @@ CHECK_SECONDS = float(os.environ.get("SERIATIM_CHECK_SECONDS", "8"))
 
 async def answerable(q: str):
     """SelfGraph's pre-answer coverage check. It scans relations, which can outrun a small host;
-    after a timeout it is skipped for ten minutes so it doesn't hold the graph for every visitor."""
-    if time.time() < STATE.get("check_off_until", 0):
+    after one timeout it stays off for this process, so it doesn't hold the graph for every visitor."""
+    if STATE.get("check_off"):
         return None
     try:
         return await asyncio.wait_for(g().check_answerable(q), CHECK_SECONDS)
     except Exception:
-        STATE["check_off_until"] = time.time() + 600
+        STATE["check_off"] = True
         return None
 
 
