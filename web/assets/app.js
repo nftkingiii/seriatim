@@ -202,6 +202,8 @@ async function loadBench() {
   const rows = [
     ["Accuracy, official metric", "accuracy", (v) => (v * 100).toFixed(1) + "%"],
     ["Exact match, strict", "exact", (v) => (v * 100).toFixed(1) + "%"],
+    ["Gold evidence articles retrieved", "evidence_recall", (v) => (v * 100).toFixed(1) + "%"],
+    ["Questions with all evidence retrieved", "evidence_complete", (v) => (v * 100).toFixed(1) + "%"],
     ["Cost per question", "usd_per_q", (v) => "$" + v.toFixed(5)],
     ["Latency p50", "latency_p50", (v) => v.toFixed(2) + "s"],
     ["Latency p95", "latency_p95", (v) => v.toFixed(2) + "s"],
