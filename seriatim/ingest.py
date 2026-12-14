@@ -6,6 +6,7 @@ usage: python -m seriatim.ingest --namespace pilot --limit 3
 from __future__ import annotations
 
 import argparse
+import json
 import asyncio
 import time
 from pathlib import Path
@@ -18,6 +19,7 @@ from seriatim.graph import open_graph
 from seriatim.schema import INSTRUCTIONS
 
 DONE = Path("data/cache/ingested.txt")
+MENTIONS = Path("data/cache/mentions.jsonl")
 
 
 def done_urls() -> set[str]:
@@ -62,6 +64,13 @@ async def main(namespace: str, limit: int | None, offset: int) -> None:
             for w in result.warnings:
                 print("   warn:", w.code, "|", str(w.message)[:140])
             if namespace == "news":
+                row = {
+                    "url": a["url"],
+                    "entities": sorted({e.id for e in result.entities}),
+                    "relations": sorted({(r.from_entity, r.type, r.to_entity) for r in result.relations}),
+                }
+                with MENTIONS.open("a") as f:
+                    f.write(json.dumps(row) + "\n")
                 with DONE.open("a") as f:
                     f.write(a["url"] + "\n")
             print(f"[{i}/{len(articles)}] {a['source']} | {a['title'][:60]} | {time.time()-t0:.1f}s | {counts}")
