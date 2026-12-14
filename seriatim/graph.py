@@ -12,7 +12,7 @@ from selfgraph import HydraDBStore, LLMConfig, SelfGraph
 from seriatim.schema import SCHEMA
 
 MODEL = "claude-haiku-5-5"
-CHUNK_TOKENS = int(os.environ.get("SERIATIM_CHUNK_TOKENS", "1024"))
+CHUNK_TOKENS = int(os.environ.get("SERIATIM_CHUNK_TOKENS", "2048"))
 # News needs entities and relations; preferences and decisions are agent-memory passes.
 LLM_TASKS = {"preferences": {"enabled": False}, "decisions": {"enabled": False}}
 

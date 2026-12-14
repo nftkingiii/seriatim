@@ -15,6 +15,7 @@ from selfgraph.ids import entity_id
 from seriatim import budget
 from seriatim.data import corpus
 from seriatim.graph import open_graph
+from seriatim.schema import INSTRUCTIONS
 
 DONE = Path("data/cache/ingested.txt")
 
@@ -52,7 +53,7 @@ async def main(namespace: str, limit: int | None, offset: int) -> None:
         for i, a in enumerate(articles, 1):
             t0 = time.time()
             try:
-                result = await graph.insert.text(article_text(a), source_id=a["url"], event_time=a["published_at"])
+                result = await graph.insert.text(article_text(a), source_id=a["url"], event_time=a["published_at"], instructions=INSTRUCTIONS)
                 await graph.insert.facts(article_facts(a), event_time=a["published_at"])
             except budget.BudgetExceeded as exc:
                 print("STOP:", exc)
