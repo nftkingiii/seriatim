@@ -36,13 +36,11 @@ HITS: dict[str, deque] = defaultdict(deque)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    STATE["graph"] = await open_graph(NAMESPACE)
-    windows()
-    article_index()
-    yield
-    close = getattr(STATE["graph"], "close", None)
-    if close:
-        await close()
+    async with open_graph(NAMESPACE) as graph:
+        STATE["graph"] = graph
+        windows()
+        article_index()
+        yield
 
 
 app = FastAPI(title="Seriatim", lifespan=lifespan)

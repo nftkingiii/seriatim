@@ -24,7 +24,7 @@ async def build(namespace: str = "news") -> dict:
         cursor = None
         n = 0
         while True:
-            page = await g.relations.list(cursor=cursor, limit=200)
+            page = await g.relations.list(cursor=cursor, limit=200, include_invalidated=True)
             for r in page.items:
                 ev = await g.relations.evidence(r.id, limit=50)
                 for e in ev.items:

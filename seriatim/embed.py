@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -17,7 +18,7 @@ CACHE = Path("data/cache/window_vectors.npy")
 def model():
     from fastembed import TextEmbedding
 
-    return TextEmbedding(MODEL)
+    return TextEmbedding(MODEL, cache_dir=os.environ.get("FASTEMBED_CACHE", "data/models"))
 
 
 @lru_cache(maxsize=1)

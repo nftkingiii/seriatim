@@ -1,10 +1,86 @@
 # Seriatim
 
-News intel you can check. Seriatim turns dated news articles into a knowledge graph on
-[HydraDB](https://github.com/hydra-db/hydradb), built with [SelfGraph](https://github.com/hydra-db/selfgraph),
-and answers questions that span documents and time, showing the path and sources for every answer.
+Seriatim answers questions across a news archive by reading a knowledge graph, not just similar paragraphs. It is built on [SelfGraph](https://github.com/hydra-db/selfgraph), which turns each article into entities and dated relations, and [HydraDB](https://github.com/hydra-db/hydradb), which stores the graph.
 
-Benchmark: [MultiHop-RAG](https://arxiv.org/abs/2401.15391) (COLM 2024), 609 news articles, 2,556 queries.
-Compared against vector RAG on the same text with the same LLM.
+The archive is the 609 articles of [MultiHop-RAG](https://github.com/yixuantt/MultiHop-RAG) (COLM 2024): technology, business, sports, science and entertainment news from September to December 2023. MultiHop-RAG's questions need two to four articles each, compare outlets, or ask what was reported before what. Those are the questions where a list of similar paragraphs falls short.
 
-Work in progress.
+## The product
+
+| Tab | What it does | SelfGraph features used |
+| --- | --- | --- |
+| Ask | Answers in a few sentences, cites each claim to its article, and shows whether the graph holds what the question asks about before the model answers | `search` (entity and passage hits), `check_answerable`, relation evidence with `source_id` |
+| Connect | Finds the shortest chain of reported relations between two people, companies or events | `entities.find` (fuzzy, aliases), `find_path` |
+| Timeline | Shows what the archive knew about one entity, with a date slider that rewinds the graph | `neighbors(as_of=...)`, `event_time`, `max_count` with `contradiction="supersede"` (superseded relations show as struck through) |
+| Sources | Lists every article with the entities and relations extracted from it | `insert.text` with `source_id` and `event_time`, deterministic `insert.facts` for outlet, author and date |
+| Benchmark | Shows the held-out results below | — |
+
+The extraction schema (`seriatim/schema.py`) defines people, organizations, products, events, locations, outlets and sectors. It gives synonyms for each, and caps one-holder roles with `max_count` (one CEO per company, one head coach per team), so a later report supersedes an earlier one instead of contradicting it.
+
+## Benchmark
+
+**Task.** MultiHop-RAG, all 2,556 questions (inference, comparison, temporal, null) over the 609-article corpus. The data is pinned to Hugging Face revision `71ac0d0`.
+
+**Split.** MultiHop-RAG publishes no train/test split. Seriatim fixes one before any tuning: each question goes to a 202-question tuning slice if `sha256("seriatim-2026-12-13|" + question)` falls in the lowest 8%, and to the 2,354-question held-out set otherwise (`seriatim/split.py`). Only the tuning slice was looked at while building. The configuration was frozen at the git tag `prereg` before the held-out run, and the held-out set was run once.
+
+**Fairness.** Both arms:
+- see the same article text, cut into the same ~120-word windows;
+- use the same 2,048-token context budget;
+- use the same model, Claude Haiku 5.5;
+- use the same prompt, MultiHop-RAG's own from `qa_llama.py`, word for word.
+
+They differ only in how windows are chosen:
+- **Vector RAG:** the windows most similar to the question (local `bge-small-en-v1.5` embeddings).
+- **Seriatim:** SelfGraph finds the entities the question names. The article index maps them, and their one-hop neighbours, to articles. Outlet and date constraints in the question are matched against article metadata. Windows come from the chosen articles, after a short block of dated graph facts.
+
+Neither arm reads a question's type or gold evidence at answer time; types are used only to break down the results.
+
+**Metrics.**
+- Accuracy uses MultiHop-RAG's published scorer (`qa_evaluate.py`): an answer counts if it shares a word with the gold answer.
+- Strict exact match is reported next to it, because the official metric is lenient.
+- Cost per question is the answer call, metered from the API's token counts.
+- Latency is retrieval plus answer, wall clock, p50 and p95.
+
+**Results (held-out, 2,354 questions).** Pending: filled in from `results/summary.json` after the single held-out run.
+
+| | Seriatim | Vector RAG |
+| --- | --- | --- |
+| Accuracy (official) | | |
+| Exact match (strict) | | |
+| Cost per question | | |
+| Latency p50 / p95 | | |
+
+One-time graph build: extraction cost is filled in after the ingest completes, measured by the spend meter, with 2,048-token chunks and the preference and decision passes turned off.
+
+## Reproduce
+
+Needs Docker, [uv](https://docs.astral.sh/uv/), make, and an Anthropic key in `.env` (`ANTHROPIC_API_KEY=...`, never committed).
+
+```bash
+make setup     # Python deps, SelfGraph pinned to a commit
+make eval      # HydraDB up, data, split, ingest, embeddings, index, both arms, score
+make tune      # the same on the 202-question tuning slice
+make app       # the web app on :8000
+```
+
+Every step is resumable and cached under `data/cache/`. `benchmark/` holds the runner and scorer; raw per-question outputs go to `results/runs/`, and the combined numbers to `results/summary.json`.
+
+A spend meter (`seriatim/budget.py`) wraps every model call, records tokens and dollars, and refuses calls past a cap (`SERIATIM_CAP_USD`).
+
+## What broke, and what we did
+
+- **SelfGraph crashed while superseding a `max_count` relation.** The supersede tracker compares sort keys that end in a timestamp for history and in an integer for current relations. When two relations tie on effective time and write time, the sort compares a datetime with an int and raises `TypeError`, which rolls back the article's insert. Seriatim logs the article and retries it with `contradiction="warn"`. Upstream report: pending.
+- **Chunk size is fixed at 512 tokens inside `insert.text`.** With four extraction passes per chunk, that projected $3.50 for the corpus. Seriatim patches the chunker to 2,048 tokens and turns off the passes it does not use, cutting cost by about 2.5x.
+- **The model put outlets and authors into the graph as ordinary entities, inconsistently.** Outlet, author and publication date now go in as deterministic `insert.facts`, and the LLM schema covers only what the text says.
+
+## Layout
+
+```
+seriatim/   graph setup, schema, ingest, retrieval, answer, spend meter, web API
+web/        the app (plain HTML, CSS, JS)
+benchmark/  run.py (one arm, one split) and score.py (official + strict metrics)
+scripts/    HydraDB container
+```
+
+## License
+
+MIT
