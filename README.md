@@ -68,8 +68,8 @@ A spend meter (`seriatim/budget.py`) wraps every model call, records tokens and 
 
 ## What broke, and what we did
 
-- **SelfGraph crashed while superseding a `max_count` relation.** The supersede tracker compares sort keys that end in a timestamp for history and in an integer for current relations. When two relations tie on effective time and write time, the sort compares a datetime with an int and raises `TypeError`, which rolls back the article's insert. Seriatim logs the article and retries it with `contradiction="warn"`. Upstream report: pending.
-- **Chunk size is fixed at 512 tokens inside `insert.text`.** With four extraction passes per chunk, that projected $3.50 for the corpus. Seriatim patches the chunker to 2,048 tokens and turns off the passes it does not use, cutting cost by about 2.5x.
+- **SelfGraph crashed while superseding a `max_count` relation.** The supersede tracker compares sort keys that end in a timestamp for history and in an integer for current relations. When two relations tie on effective time and write time, the sort compares a datetime with an int and raises `TypeError`, which rolls back the article's insert. Seriatim logs the article and retries it with `contradiction="warn"`. The same bug is tracked upstream as [hydra-db/selfgraph#1529](https://github.com/hydra-db/selfgraph/issues/1529).
+- **Chunk size is fixed at 512 tokens inside `insert.text`.** With four extraction passes per chunk, that projected $3.50 for the corpus. Seriatim patches the chunker to 2,048 tokens and turns off the passes it does not use, cutting cost by about 2.5x. Reported upstream as [hydra-db/selfgraph#1599](https://github.com/hydra-db/selfgraph/issues/1599).
 - **The model put outlets and authors into the graph as ordinary entities, inconsistently.** Outlet, author and publication date now go in as deterministic `insert.facts`, and the LLM schema covers only what the text says.
 
 ## Layout
